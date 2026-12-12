@@ -1,0 +1,28 @@
+{
+  "feed_name": "Sample IOC feed (synthetic)",
+  "note": "Controlled sample indicators for the prototype. All IPs are from RFC 5737 documentation ranges. Replace with a real feed (e.g. AlienVault OTX) later.",
+  "updated": "2026-12-01",
+  "indicators": [
+    {
+      "type": "ip",
+      "value": "203.0.113.45",
+      "threat": "SSH brute-force botnet node",
+      "confidence": 0.9,
+      "first_seen": "2026-10-14"
+    },
+    {
+      "type": "ip",
+      "value": "198.51.100.23",
+      "threat": "Known internet-wide scanner",
+      "confidence": 0.8,
+      "first_seen": "2026-09-02"
+    },
+    {
+      "type": "ip",
+      "value": "198.51.100.99",
+      "threat": "Command-and-control / exfiltration server",
+      "confidence": 0.85,
+      "first_seen": "2026-11-20"
+    }
+  ]
+}

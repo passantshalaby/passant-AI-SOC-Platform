@@ -1,0 +1,12 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Runtime data: the SQLite database holds demo events, incidents and audit logs
+backend/soc.db
+backend/soc.db-journal
+
+# Trained model file: regenerated automatically by run.py (python -m ai_detection.train)
+ai_detection/models/

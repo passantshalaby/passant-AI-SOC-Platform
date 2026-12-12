@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SENTINEL | AI SOC Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ================= 1. SIGN-IN (prototype: name + role, no password yet) ================= -->
+  <div class="login-overlay" id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-group">
+          <div class="brand-badge">S</div>
+          <div>
+            <div class="brand-title">SENTINEL</div>
+            <div class="brand-caption">AI-DRIVEN SOC PLATFORM</div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle dark or light mode">☀</button>
+      </div>
+
+      <div class="login-intro">
+        <h1 id="login-title">Analyst Sign In</h1>
+        <p>Sign in and choose a role. Every decision you make is recorded under your name in the audit trail.</p>
+      </div>
+
+      <div>
+        <span class="field-label">Role</span>
+        <div class="role-grid" id="role-grid">
+          <button type="button" class="role-option active" data-role="SOC Admin">SOC Admin</button>
+          <button type="button" class="role-option" data-role="Analyst">Analyst</button>
+        </div>
+      </div>
+
+      <form class="login-form" id="login-form" novalidate>
+        <div class="input-group">
+          <label class="field-label" for="login-username">Username</label>
+          <input class="text-input" id="login-username" type="text" maxlength="50"
+                 placeholder="Enter username" autocomplete="username" required />
+        </div>
+        <div class="input-group">
+          <label class="field-label" for="login-password">Password</label>
+          <div class="input-box">
+            <input class="text-input" id="login-password" type="password" maxlength="200"
+                   placeholder="Enter password" autocomplete="current-password" required
+                   style="padding-right: 64px;" />
+            <button type="button" class="pw-eye-btn" id="toggle-pw-btn">Show</button>
+          </div>
+        </div>
+        <div class="form-feedback" id="login-feedback" role="alert"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn" id="login-submit">Enter SOC Dashboard →</button>
+      </form>
+
+      <div class="login-footer-note">
+        <strong>SOC Admin</strong> can approve and execute response playbooks.
+        <strong>Analyst</strong> can investigate, reject recommendations and update incident status.<br />
+        5 failed sign-ins lock the login for 5 minutes (brute-force protection).
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. APPLICATION ================= -->
+  <div class="app-shell">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand-group">
+        <div class="brand-badge">S</div>
+        <div>
+          <div class="brand-title">SENTINEL</div>
+          <div class="brand-caption">SECURITY OPERATIONS</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-section-title">Workspace</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-btn active" data-view="overview"><span>▦</span><span>Security Overview</span></button>
+          <button type="button" class="nav-btn" data-view="monitoring"><span>⌁</span><span>Live Monitoring</span></button>
+          <button type="button" class="nav-btn" data-view="incidents"><span>◈</span><span>Incidents</span><span class="nav-count" id="nav-pending" title="Playbooks waiting for approval"></span></button>
+          <button type="button" class="nav-btn" data-view="audit"><span>▤</span><span>Response &amp; Audit</span></button>
+          <button type="button" class="nav-btn" data-view="model"><span>◎</span><span>AI Model Report</span></button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="mode-pill">● Simulation mode</div>
+        <p>Events come from the built-in simulator in the normalized Zeek / Wazuh / Sysmon format. Response actions are simulated.</p>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <button type="button" class="icon-btn mobile-burger" id="mobile-burger-btn" aria-label="Open navigation">☰</button>
+          <span>Workspace</span><span>/</span><strong id="crumb-label">Security Overview</strong>
+        </div>
+        <div class="topbar-actions">
+          <span class="conn-pill" id="conn-pill">Connecting…</span>
+          <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle dark or light mode">☀</button>
+          <div class="user-chip">
+            <div class="user-avatar" id="top-avatar">--</div>
+            <div>
+              <div class="user-name" id="top-username">-</div>
+              <div class="user-role" id="top-role">-</div>
+            </div>
+          </div>
+          <button type="button" class="btn" id="logout-btn">Sign out</button>
+        </div>
+      </header>
+
+      <!-- Attack simulator (demo control panel) -->
+      <div class="card sim-bar">
+        <span class="sim-label">Attack simulator</span>
+        <div class="sim-buttons">
+          <button type="button" class="btn btn-sim" data-scenario="brute_force">Brute Force</button>
+          <button type="button" class="btn btn-sim" data-scenario="port_scan">Port Scan</button>
+          <button type="button" class="btn btn-sim" data-scenario="malware">Malware</button>
+          <button type="button" class="btn btn-sim" data-scenario="privilege_escalation">Privilege Escalation</button>
+          <button type="button" class="btn btn-sim" data-scenario="data_exfiltration">Data Exfiltration</button>
+          <button type="button" class="btn" data-scenario="normal">Normal traffic</button>
+        </div>
+        <div class="sim-right">
+          <select class="select-ctrl" id="sim-count" aria-label="Number of events per click">
+            <option value="1">× 1 event</option>
+            <option value="3">× 3 events</option>
+            <option value="10">× 10 events</option>
+          </select>
+          <label class="switch" title="Send a stream of mostly normal traffic with occasional attacks">
+            <input type="checkbox" id="live-toggle" />
+            <span class="switch-track"></span>
+            <span>Live traffic</span>
+          </label>
+          <button type="button" class="btn btn-danger admin-only" id="reset-btn" title="Delete all events and incidents">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- ================= VIEW: OVERVIEW ================= -->
+      <section class="view active" id="view-overview">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Real-time security monitoring</div>
+            <h1>Security Overview</h1>
+            <p>Events are collected, classified by the AI, risk-scored, correlated into incidents and sent for response approval.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <div class="stat-top"><span>Events processed</span><span class="stat-icon">⌁</span></div>
+            <div class="stat-val" id="stat-events">0</div>
+            <div class="stat-sub" id="stat-events-sub">From all data sources</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Attacks detected</span><span class="stat-icon red">⚑</span></div>
+            <div class="stat-val" id="stat-attacks">0</div>
+            <div class="stat-sub" id="stat-attacks-sub">-</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Open incidents</span><span class="stat-icon yellow">◈</span></div>
+            <div class="stat-val" id="stat-open">0</div>
+            <div class="stat-sub" id="stat-open-sub">-</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Pending approvals</span><span class="stat-icon green">✓</span></div>
+            <div class="stat-val" id="stat-pending">0</div>
+            <div class="stat-sub">Playbooks waiting for a SOC Admin</div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card panel">
+            <div class="panel-top">
+              <div>
+                <div class="panel-title">Activity timeline</div>
+                <div class="panel-sub">Events vs. detected attacks per minute (UTC, last 30 active minutes)</div>
+              </div>
+            </div>
+            <div class="legend-row">
+              <span><i class="legend-dot" style="background: var(--blue);"></i>All events</span>
+              <span><i class="legend-dot" style="background: var(--red);"></i>Detected attacks</span>
+            </div>
+            <div class="chart-area">
+              <div class="chart-y-axis" id="chart-y-axis"></div>
+              <div class="chart-bars" id="chart-bars"></div>
+              <div class="chart-x-axis" id="chart-x-axis"></div>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <div class="panel-top">
+              <div>
+                <div class="panel-title">Incidents by risk level</div>
+                <div class="panel-sub">From the transparent risk score (0-100)</div>
+              </div>
+            </div>
+            <div class="hbar-list" id="risk-bars"></div>
+            <div class="sub-title">Incidents by attack type</div>
+            <div class="hbar-list wide" id="type-bars"></div>
+          </div>
+        </div>
+
+        <div class="lower-grid">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div>
+                <div class="panel-title">Latest incidents</div>
+                <div class="panel-sub">Click a row to investigate</div>
+              </div>
+              <button type="button" class="link-btn" data-goto-view="incidents">View all incidents →</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Incident</th><th>Attack</th><th>Source IP</th><th>Risk</th><th>Response</th><th>Last seen</th></tr></thead>
+                <tbody id="recent-incidents-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card panel">
+              <div class="panel-top">
+                <div>
+                  <div class="panel-title">Top targeted ports</div>
+                  <div class="panel-sub">Destination ports of detected attacks</div>
+                </div>
+              </div>
+              <div class="port-list" id="ports-list"></div>
+            </div>
+
+            <div class="card panel">
+              <div class="panel-top">
+                <div>
+                  <div class="panel-title">System health</div>
+                  <div class="panel-sub">Live checks of the pipeline components</div>
+                </div>
+              </div>
+              <div class="health-rows" id="health-rows"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: LIVE MONITORING ================= -->
+      <section class="view" id="view-monitoring">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Event stream</div>
+            <h1>Live Monitoring</h1>
+            <p>Every normalized event and the AI's prediction for it. Refreshes automatically every 3 seconds.</p>
+          </div>
+        </div>
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <div>
+              <div class="panel-title">Incoming events</div>
+              <div class="panel-sub">Latest 100 events · red marker = classified as an attack</div>
+            </div>
+            <div class="filter-controls">
+              <input type="search" class="search-input" id="events-search" placeholder="Search IP, type, event ID…" autocomplete="off" />
+              <label class="check-label"><input type="checkbox" id="events-attacks-only" /> Attacks only</label>
+            </div>
+          </div>
+          <div class="table-scroll tall">
+            <table>
+              <thead><tr><th>Time</th><th>Event ID</th><th>Sensor</th><th>Event type</th><th>Source → Destination</th><th>Port</th><th>AI prediction</th><th>Confidence</th><th>Model</th><th>Incident</th></tr></thead>
+              <tbody id="events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: INCIDENTS ================= -->
+      <section class="view" id="view-incidents">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Incident response queue</div>
+            <h1>Incidents &amp; Investigation</h1>
+            <p>Related events are correlated into one incident (same source, attack type and target zone within 15 minutes).</p>
+          </div>
+        </div>
+
+        <div class="stats-grid stats-grid-3">
+          <div class="card stat-card">
+            <div class="stat-top"><span>Open</span><span class="stat-icon">◈</span></div>
+            <div class="stat-val" id="inc-open">0</div>
+            <div class="stat-sub">New, not yet handled</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Investigating</span><span class="stat-icon yellow">◔</span></div>
+            <div class="stat-val" id="inc-investigating">0</div>
+            <div class="stat-sub">An analyst is working on it</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Closed</span><span class="stat-icon green">✓</span></div>
+            <div class="stat-val" id="inc-closed">0</div>
+            <div class="stat-sub" id="inc-closed-sub">Resolved or false positive</div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <div>
+              <div class="panel-title">All incidents</div>
+              <div class="panel-sub">Click a row to open the investigation view</div>
+            </div>
+            <div class="filter-controls">
+              <input type="search" class="search-input" id="incidents-search" placeholder="Search ID, IP, attack…" autocomplete="off" />
+              <select class="select-ctrl" id="incidents-status" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="OPEN">Open</option>
+                <option value="INVESTIGATING">Investigating</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="FALSE_POSITIVE">False positive</option>
+              </select>
+              <button type="button" class="btn" id="export-csv-btn">↓ Export CSV</button>
+            </div>
+          </div>
+          <div class="table-scroll tall">
+            <table>
+              <thead><tr><th>Incident</th><th>Attack</th><th>Source IP</th><th>Target</th><th>Risk</th><th>MITRE</th><th>Events</th><th>Response</th><th>Status</th><th>Owner</th><th>Last seen</th></tr></thead>
+              <tbody id="incidents-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: RESPONSE & AUDIT ================= -->
+      <section class="view" id="view-audit">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Accountability</div>
+            <h1>Response &amp; Audit Trail</h1>
+            <p>Every system action and analyst decision, with who did it and when. Entries cannot be edited from the dashboard.</p>
+          </div>
+        </div>
+        <div class="card table-card">
+          <div class="table-scroll tall">
+            <table>
+              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Incident</th><th>Details</th></tr></thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: AI MODEL REPORT ================= -->
+      <section class="view" id="view-model">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Detection quality</div>
+            <h1>AI Model Report</h1>
+            <p id="model-meta">Loading…</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <div class="stat-top"><span>Accuracy</span><span class="stat-icon">◎</span></div>
+            <div class="stat-val" id="m-accuracy">-</div>
+            <div class="stat-sub">Target ≥ 90% (plan §7)</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Attack recall</span><span class="stat-icon green">✓</span></div>
+            <div class="stat-val" id="m-recall">-</div>
+            <div class="stat-sub">Attacks not missed · target ≥ 90%</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>False-positive rate</span><span class="stat-icon red">!</span></div>
+            <div class="stat-val" id="m-fpr">-</div>
+            <div class="stat-sub">Normal flagged as attack · target ≤ 10%</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-top"><span>Anomaly detector</span><span class="stat-icon yellow">◔</span></div>
+            <div class="stat-val" id="m-anomaly">-</div>
+            <div class="stat-sub" id="m-anomaly-sub">Attacks flagged without ever seeing one</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div>
+                <div class="panel-title">Per-class results (Random Forest, test set)</div>
+                <div class="panel-sub">Precision: alerts that were right · Recall: attacks that were caught</div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>Test events</th></tr></thead>
+                <tbody id="model-class-tbody"></tbody>
+              </table>
+            </div>
+            <div class="panel">
+              <div class="panel-title" style="margin-bottom: 12px;">Feature importance</div>
+              <div class="hbar-list wide" id="importance-bars"></div>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <div class="panel-top">
+              <div>
+                <div class="panel-title">Confusion matrix</div>
+                <div class="panel-sub">Rows: true class · Columns: predicted class · Diagonal = correct</div>
+              </div>
+            </div>
+            <img class="cm-img" id="cm-img" alt="Confusion matrix of the Random Forest classifier" />
+          </div>
+        </div>
+
+        <div class="info-banner">
+          <strong>Limitation:</strong> the models are trained and tested on simulated events, so these scores are optimistic.
+          The next step is retraining on a public dataset (CICIDS2017 or UNSW-NB15) with the same pipeline.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= 3. INCIDENT INVESTIGATION MODAL ================= -->
+  <div class="modal-backdrop" id="incident-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div>
+          <h2 id="modal-title">Incident</h2>
+          <p id="modal-meta">-</p>
+        </div>
+        <button type="button" class="icon-btn" id="close-modal-btn" aria-label="Close">×</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
