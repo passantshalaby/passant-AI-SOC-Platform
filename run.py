@@ -31,7 +31,7 @@ def main():
     parser.add_argument("--retrain", action="store_true", help="retrain the AI models first")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
     parser.add_argument("--cloud", action="store_true",
-                        help="hosting mode (e.g. Render): accept outside visitors, no browser, "
+                        help="hosting mode (on a server or container): accept outside visitors, no browser, "
                              "read the visitor's address from the host's proxy")
     args = parser.parse_args()
 

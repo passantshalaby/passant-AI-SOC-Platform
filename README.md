@@ -1,14 +1,8 @@
----
-title: SENTINEL AI SOC Platform
-emoji: 🛡️
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # SENTINEL: AI-Driven Cybersecurity Operations Platform (prototype)
+
+**Online demo:** <https://passantshalaby.github.io/passant-AI-SOC-Platform/>
+(runs entirely in your browser; the first load takes about a minute, see
+[Online version](#online-version-github-pages))
 
 A working prototype of an AI-powered Security Operations Center (SOC) that runs
 the whole chain end to end:
@@ -69,7 +63,7 @@ Choose **SOC Admin** (can approve playbooks) or **Analyst** (investigate, reject
 | 1. Network security and data engineering | `data_collection/` | Simulator that emits **normalized events** (plan §6.1) as Zeek, Wazuh and Sysmon would. Real log parsers only need to produce the same format and `POST /api/v1/events`. |
 | 2. AI and machine learning | `ai_detection/` | **Random Forest** classifier (6 classes) and **Isolation Forest** anomaly detector trained on normal traffic only, with a reproducible training script, evaluation report and confusion matrix. |
 | 3. Threat intelligence, risk and explainability | `threat_intelligence/` | MITRE ATT&CK mapping, IOC lookup (sample feed), transparent risk score, feature-deviation explanations, recommended actions and investigation steps. |
-| 4. Backend and automated response | `backend/` | FastAPI REST API (`/api/v1`), SQLite database, incident correlation, **4 response playbooks with human approval**, audit trail, sign-in with hashed password, sessions, roles and login lockout. |
+| 4. Backend and automated response | `backend/` | FastAPI REST API (`/api/v1`; endpoint logic in `service.py`), SQLite database, incident correlation, **4 response playbooks with human approval**, audit trail, sign-in with hashed password, sessions, roles and login lockout. |
 | 5. SOC dashboard | `frontend/` | Single-page dashboard served by the backend: overview, live monitoring, incident investigation, audit trail and model report. Visual design adapted from the team's SENTINEL prototype. |
 
 ```
@@ -148,26 +142,42 @@ Training results are written to `ai_detection/reports/evaluation.json` and
 | Dashboard in plain JavaScript | React version, if required |
 | IOC feed is a small sample file | Live feed such as AlienVault OTX |
 
-### Putting it online (Hugging Face Spaces, free)
+---
 
-The `Dockerfile` and the settings block at the top of this README let the
-project run as a [Hugging Face Space](https://huggingface.co/spaces). The block
-is Hugging Face's configuration; GitHub shows it as a small table.
+## Online version (GitHub Pages)
 
-1. Create a **Space** with SDK **Docker** (blank template), hardware **CPU basic
-   (free)** and visibility **Public**.
-2. In the Space's **Settings → Variables and secrets**, add a **secret** named
-   `SENTINEL_PASSWORD` with a **strong** password. It replaces the local demo
-   password online and is never stored in the code.
-3. Push this project to the Space's git repository. Hugging Face builds the
-   container (installing the libraries and training the models) and starts it.
-4. The app is at `https://<username>-<space-name>.hf.space`.
+GitHub Pages only serves files and cannot run a Python server. The online
+version therefore runs **the same Python code inside the visitor's browser**
+with [Pyodide](https://pyodide.org) (Python compiled to WebAssembly):
 
-Free Spaces sleep when nobody visits for a while; the next visit wakes them
-(about a minute). The database is temporary: events and incidents are cleared
-on every restart.
+1. `pages/static-bridge.js` downloads Pyodide with numpy, pandas,
+   scikit-learn and matplotlib, and copies the project's Python files into it.
+2. The AI models are **trained in the browser** with the same training script
+   (about a minute on a normal laptop).
+3. The dashboard (`frontend/`, unchanged) calls `/api/v1/...` as usual. The
+   bridge answers those calls with `static_api.py`, which uses the same
+   endpoint logic (`backend/service.py`) and validation (`backend/schemas.py`)
+   as the FastAPI server.
 
-### Changing the sign-in account
+`pages/build.sh` assembles the site, and `.github/workflows/pages.yml`
+publishes it on every push to `main`. To try the build locally:
+
+```bash
+bash pages/build.sh _site && python -m http.server -d _site 8080
+```
+
+Differences from the local server version:
+
+* Each visitor gets a private copy. Data lives only in that browser tab, and
+  reloading the page starts again from zero.
+* Sign-in, roles and lockout behave the same, but everything runs on the
+  visitor's computer. It is a demonstration, not real access control.
+* The first load downloads about 40 MB (cached afterwards) and needs a modern
+  desktop browser.
+
+---
+
+## Changing the sign-in account (local server)
 
 ```powershell
 .venv\Scripts\python.exe -m backend.auth "a new strong password"   # prints a hash

@@ -10,3 +10,4 @@ backend/soc.db-journal
 
 # Trained model file: regenerated automatically by run.py (python -m ai_detection.train)
 ai_detection/models/
+_site/
