@@ -1,3 +1,13 @@
+---
+title: SENTINEL AI SOC Platform
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # SENTINEL: AI-Driven Cybersecurity Operations Platform (prototype)
 
 A working prototype of an AI-powered Security Operations Center (SOC) that runs
@@ -138,21 +148,24 @@ Training results are written to `ai_detection/reports/evaluation.json` and
 | Dashboard in plain JavaScript | React version, if required |
 | IOC feed is a small sample file | Live feed such as AlienVault OTX |
 
-### Putting it online (Render, free plan)
+### Putting it online (Hugging Face Spaces, free)
 
-The repository contains `render.yaml`, a deployment recipe for [Render](https://render.com).
+The `Dockerfile` and the settings block at the top of this README let the
+project run as a [Hugging Face Space](https://huggingface.co/spaces). The block
+is Hugging Face's configuration; GitHub shows it as a small table.
 
-1. Sign in to Render with your GitHub account.
-2. Choose **New → Blueprint** and select this repository.
-3. When Render asks for `SENTINEL_PASSWORD`, type a **strong** password. It is
-   kept in Render's settings, never in the code, and replaces the local demo
-   password online.
-4. Click **Apply**. After the build (a few minutes), Render shows the public
-   address, e.g. `https://sentinel-soc.onrender.com`.
+1. Create a **Space** with SDK **Docker** (blank template), hardware **CPU basic
+   (free)** and visibility **Public**.
+2. In the Space's **Settings → Variables and secrets**, add a **secret** named
+   `SENTINEL_PASSWORD` with a **strong** password. It replaces the local demo
+   password online and is never stored in the code.
+3. Push this project to the Space's git repository. Hugging Face builds the
+   container (installing the libraries and training the models) and starts it.
+4. The app is at `https://<username>-<space-name>.hf.space`.
 
-On the free plan, the service sleeps after 15 minutes without visitors, and the
-first visit afterwards takes about a minute to wake it. Its database is
-temporary: events and incidents are cleared on every restart or redeploy.
+Free Spaces sleep when nobody visits for a while; the next visit wakes them
+(about a minute). The database is temporary: events and incidents are cleared
+on every restart.
 
 ### Changing the sign-in account
 
