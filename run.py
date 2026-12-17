@@ -14,6 +14,7 @@ Options:
 """
 
 import argparse
+import os
 import threading
 import webbrowser
 
@@ -21,21 +22,33 @@ import uvicorn
 
 from ai_detection.train import MODEL_PATH, train
 
-HOST = "127.0.0.1"  # only reachable from this computer
+LOCAL_HOST = "127.0.0.1"  # only reachable from this computer
 
 
 def main():
     parser = argparse.ArgumentParser(description="Start the SENTINEL SOC platform")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
     parser.add_argument("--retrain", action="store_true", help="retrain the AI models first")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
+    parser.add_argument("--cloud", action="store_true",
+                        help="hosting mode (e.g. Render): accept outside visitors, no browser, "
+                             "read the visitor's address from the host's proxy")
     args = parser.parse_args()
 
     if args.retrain or not MODEL_PATH.exists():
         print("Training the AI models (takes a few seconds)...\n")
         train()
 
-    url = f"http://{HOST}:{args.port}"
+    if args.cloud:
+        # 0.0.0.0 = accept connections from outside this machine. The hosting
+        # service's proxy sits in front; proxy_headers lets the app see each
+        # visitor's real address (needed for the per-address login lockout).
+        print(f"SENTINEL starting in cloud mode on port {args.port}")
+        uvicorn.run("backend.app:app", host="0.0.0.0", port=args.port,
+                    proxy_headers=True, forwarded_allow_ips="*", log_level="info")
+        return
+
+    url = f"http://{LOCAL_HOST}:{args.port}"
     print("\n" + "=" * 60)
     print(f"  SENTINEL dashboard : {url}")
     print(f"  API documentation  : {url}/docs")
@@ -44,7 +57,7 @@ def main():
 
     if not args.no_browser:
         threading.Timer(2.0, lambda: webbrowser.open(url)).start()
-    uvicorn.run("backend.app:app", host=HOST, port=args.port, log_level="warning")
+    uvicorn.run("backend.app:app", host=LOCAL_HOST, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

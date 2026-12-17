@@ -138,6 +138,22 @@ Training results are written to `ai_detection/reports/evaluation.json` and
 | Dashboard in plain JavaScript | React version, if required |
 | IOC feed is a small sample file | Live feed such as AlienVault OTX |
 
+### Putting it online (Render, free plan)
+
+The repository contains `render.yaml`, a deployment recipe for [Render](https://render.com).
+
+1. Sign in to Render with your GitHub account.
+2. Choose **New → Blueprint** and select this repository.
+3. When Render asks for `SENTINEL_PASSWORD`, type a **strong** password. It is
+   kept in Render's settings, never in the code, and replaces the local demo
+   password online.
+4. Click **Apply**. After the build (a few minutes), Render shows the public
+   address, e.g. `https://sentinel-soc.onrender.com`.
+
+On the free plan, the service sleeps after 15 minutes without visitors, and the
+first visit afterwards takes about a minute to wake it. Its database is
+temporary: events and incidents are cleared on every restart or redeploy.
+
 ### Changing the sign-in account
 
 ```powershell

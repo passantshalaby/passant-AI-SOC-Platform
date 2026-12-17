@@ -1,0 +1,18 @@
+# Render deployment recipe (https://render.com): New > Blueprint > pick this repository.
+# Render installs the requirements, then starts the platform in cloud mode.
+# The AI models are trained automatically on startup (a few seconds).
+services:
+  - type: web
+    name: sentinel-soc
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run.py --cloud
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: SENTINEL_USERNAME
+        value: kamp2026
+      - key: SENTINEL_PASSWORD   # Render asks you to type this when you deploy
+        sync: false

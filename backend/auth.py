@@ -36,7 +36,10 @@ MAX_FAILURES = 5                    # brute-force protection
 FAILURE_WINDOW = 5 * 60
 LOCKOUT_SECONDS = 5 * 60
 
-# Demo account. The hash below belongs to the demo password (kept out of the code).
+# Account. Default = the local demo account (only its hash is in the code).
+# When hosted online, set SENTINEL_PASSWORD (a secret in the hosting
+# service's settings): it is hashed at startup and replaces the demo password,
+# so the public deployment never uses the demo password.
 USERNAME = os.environ.get("SENTINEL_USERNAME", "kamp2026")
 PASSWORD_HASH = os.environ.get(
     "SENTINEL_PASSWORD_HASH",
@@ -56,6 +59,10 @@ def hash_password(password, salt=None, iterations=ITERATIONS):
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
     return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+
+
+if os.environ.get("SENTINEL_PASSWORD"):
+    PASSWORD_HASH = hash_password(os.environ["SENTINEL_PASSWORD"])
 
 
 def verify_password(password, stored_hash):
